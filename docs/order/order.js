@@ -621,6 +621,7 @@
       `Hi Nevyn, I would like to order a Roamyboard.`, ``,
       `  Shape       ${state.halves === 2 ? "split, two halves" : "unibody, one half"}, ${state.cols} key modules per half, ${state.rows} keys per column`,
       `  Keys        ${keyCount()}`,
+      `  Pointing    ${pointing() ? "a pointing module on the right half: trackpad and two mouse buttons" : "none"}`,
       `  Curve       ${cv.name}, ${state.curve}°${Number.isFinite(R) ? `, around ${Math.round(R)} mm` : ""}`,
       `  Case        ${state.material}, ${state.caseColour}${state.accent ? `, ${state.accent} for the MCU and terminator modules` : ""}`,
       `  Switches    ${state.switch}`,
