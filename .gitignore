@@ -6,3 +6,4 @@ build
 __pycache__/
 .claude/launch.json
 fw/
+.scratch/

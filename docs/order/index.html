@@ -158,8 +158,17 @@
           </div>
           <div class="table-wrap"><table class="bill"><tbody data-bill></tbody></table></div>
           <p class="summary" data-rates></p>
-          <a class="btn primary order-btn" data-order href="#">Send this order</a>
-          <p class="summary" data-permalink></p>
+          <form class="order-form" id="send" data-order-form action="https://dogu.d.nevyn.dev/contact" method="post">
+            <input type="hidden" name="form" value="roamyboard-order">
+            <input type="hidden" name="message" data-order-message>
+            <input type="hidden" name="started" data-order-started>
+            <div class="honeypot" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+            <div class="field"><label for="order-name">Your name</label><input id="order-name" name="name" required maxlength="200" autocomplete="name"></div>
+            <div class="field"><label for="order-email">Your email, so I can reply</label><input id="order-email" name="email" type="email" required maxlength="254" autocomplete="email"></div>
+            <div class="field"><label for="order-note">Anything else? (optional)</label><textarea id="order-note" data-order-note rows="3" maxlength="1500" placeholder="Where it ships to, a deadline, a question"></textarea></div>
+            <button class="btn primary order-btn" type="submit" data-order-send>Send this order</button>
+            <p class="summary" data-order-status role="status" aria-live="polite">Sends me this configuration by email, with a link that carries it exactly, so nothing is lost in the retelling. I reply from hello@nevyn.dev.</p>
+          </form>
         </div>
       </section>
     </div>

@@ -1,5 +1,5 @@
 // The order page: a configuration in the URL, a drawing of the keyboard it describes, a bill built from the
-// vendor prices in ../parts.js and catalog.js, and a mailto: that sends the lot to Nevyn.
+// vendor prices in ../parts.js and catalog.js, and a form that sends the lot to Nevyn through dogu's POST /contact.
 (() => {
   "use strict";
   const { PARTS, RATES, RATES_DATE, FILAMENT } = window.RoamyParts;
@@ -8,7 +8,6 @@
   const C = window.RoamyCatalog;
   const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const el = (tag, cls, attrs = {}) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, attrs);
-  const ORDER_TO = "hello@nevyn.dev";
   const PROFILES = ["flat", "homing", "convex"];
 
   // ---- state
@@ -531,9 +530,66 @@
       `Vendor prices as published on ${RATES_DATE}, plus my margin, converted at the European Central Bank's rates of that day ` +
       `(€1 = ${RATES.SEK} kr = $${RATES.USD}). Both drift; treat the bill as an estimate.`;
 
-    const order = $("[data-order]");
-    order.href = `mailto:${ORDER_TO}?subject=${encodeURIComponent("Roamyboard order")}&body=${encodeURIComponent(orderBody(b))}`;
-    $("[data-permalink]").innerHTML = `Opens your mail app. The link in it carries this exact configuration, so nothing is lost in the retelling.`;
+    lastBill = b;
+  }
+
+  // ---- sending the order: dogu's POST /contact with form=roamyboard-order (dogu README.md "Contact form")
+
+  let lastBill = null;
+  const ORDER_MESSAGE_LIMIT = 5000;
+  const STATUS = {
+    sent: "Sent! I'll reply by email, usually within a few days.",
+    rate_limited: "That's a lot of orders from here in one hour; please try again later.",
+    failed: "The order didn't get through. Please try again, or email it to hello@nevyn.dev.",
+  };
+
+  function orderMessage() {
+    const note = $("[data-order-note]").value.trim();
+    return orderBody(lastBill) + (note ? `\n\nAlso:\n${note}` : "");
+  }
+
+  function showStatus(text, kind) {
+    const status = $("[data-order-status]");
+    status.textContent = text;
+    status.dataset.kind = kind;
+  }
+
+  function setUpOrderForm() {
+    const form = $("[data-order-form]"), loadedAt = String(Date.now());
+    $("[data-order-started]").value = loadedAt;
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const message = orderMessage();
+      if (message.length > ORDER_MESSAGE_LIMIT) {
+        showStatus(`Please shorten your note by ${message.length - ORDER_MESSAGE_LIMIT} characters.`, "error");
+        return;
+      }
+      $("[data-order-message]").value = message;
+      const send = $("[data-order-send]");
+      send.disabled = true;
+      showStatus("Sending…", "busy");
+      try {
+        const response = await fetch(form.action, {
+          method: "POST", headers: { Accept: "application/json" }, body: new URLSearchParams(new FormData(form)),
+        });
+        const answer = await response.json().catch(() => ({ status: "failed" }));
+        if (answer.status === "invalid") {
+          showStatus(answer.message, "error");
+          const field = form.elements[answer.field];
+          if (field && field.type !== "hidden") field.focus();
+        } else {
+          showStatus(STATUS[answer.status] || STATUS.failed, answer.status === "sent" ? "ok" : "error");
+          if (answer.status === "sent") { form.reset(); $("[data-order-started]").value = loadedAt; }
+        }
+      } catch {
+        showStatus(STATUS.failed, "error");
+      } finally {
+        send.disabled = false;
+      }
+    };
+    // A post without JavaScript comes back here as ?contact=<status>#send.
+    const back = new URLSearchParams(location.search).get("contact");
+    if (back) showStatus(back === "invalid" ? "Something in the form was missing; please check it and send again." : STATUS[back] || STATUS.failed, back === "sent" ? "ok" : "error");
   }
 
   function orderBody(b) {
@@ -576,4 +632,5 @@
   buildBoard();
   built = { halves: state.halves, cols: state.cols, rows: state.rows };
   render();
+  setUpOrderForm();
 })();

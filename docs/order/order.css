@@ -105,6 +105,14 @@
 .bill .summary { font-size: .76rem; }
 .bill tr.sum td { border-top: 1px solid var(--line); font-weight: 650; }
 .bill tr.total td { border-top: 2px solid var(--ink); border-bottom: 0; font-size: 1.05rem; font-weight: 800; }
+.order-form input:not([type=hidden]), .order-form textarea {
+  width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit;
+}
+.order-form textarea { resize: vertical; }
+.order-form .honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.order-form [data-order-status][data-kind=ok] { color: var(--ok); font-weight: 600; }
+.order-form [data-order-status][data-kind=error] { color: var(--orange); font-weight: 600; }
+.order-btn:disabled { opacity: .6; cursor: progress; }
 .order-btn { width: 100%; justify-content: center; padding: 11px; font-size: 1rem; margin-top: 12px; }
 
 .notes { max-width: 80ch; }
