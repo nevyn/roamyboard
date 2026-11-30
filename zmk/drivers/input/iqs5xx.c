@@ -77,6 +77,8 @@ struct iqs5xx_config {
     /** SWITCH_XY_AXIS, FLIP_Y and FLIP_X of XY Config 0. */
     uint8_t xy_config;
     int32_t scroll_divisor;
+    /** Single finger and multi finger gesture enables (0x06B7, 0x06B8). */
+    uint8_t gestures[2];
     /** Active, Idle-Touch, Idle, LP1 and LP2 report intervals in ms. */
     uint16_t report_ms[REPORT_RATES];
 };
@@ -241,9 +243,7 @@ static int iqs5xx_configure(const struct device *dev) {
         return err;
     }
 
-    const uint8_t gestures[2] = {IQS5XX_SINGLE_TAP | IQS5XX_PRESS_AND_HOLD,
-                                 IQS5XX_TWO_FINGER_TAP | IQS5XX_SCROLL};
-    err = iqs5xx_write(dev, REG_GESTURE_ENABLES, gestures, sizeof(gestures));
+    err = iqs5xx_write(dev, REG_GESTURE_ENABLES, config->gestures, sizeof(config->gestures));
     if (iqs5xx_step(err, "writing the gesture enables", REG_GESTURE_ENABLES)) {
         return err;
     }
@@ -562,6 +562,12 @@ static int iqs5xx_init(const struct device *dev) {
                      (DT_INST_PROP(n, flip_y) ? FLIP_Y : 0) |                                      \
                      (DT_INST_PROP(n, flip_x) ? FLIP_X : 0),                                       \
         .scroll_divisor = DT_INST_PROP(n, scroll_divisor),                                         \
+        .gestures =                                                                                \
+            {                                                                                      \
+                (DT_INST_PROP(n, no_tap) ? 0 : IQS5XX_SINGLE_TAP) |                                \
+                    (DT_INST_PROP(n, no_press_and_hold) ? 0 : IQS5XX_PRESS_AND_HOLD),              \
+                (DT_INST_PROP(n, no_two_finger_tap) ? 0 : IQS5XX_TWO_FINGER_TAP) | IQS5XX_SCROLL,  \
+            },                                                                                     \
         .report_ms =                                                                               \
             {                                                                                      \
                 DT_INST_PROP(n, active_report_ms),                                                 \

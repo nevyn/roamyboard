@@ -6,7 +6,9 @@ description: |
   device: it reports INPUT_REL_X and INPUT_REL_Y for one finger moving,
   INPUT_REL_WHEEL and INPUT_REL_HWHEEL for a two-finger scroll, INPUT_BTN_0 for
   a tap (a click) and for press-and-hold (held until the fingers lift, for
-  dragging), and INPUT_BTN_1 for a two-finger tap.
+  dragging), and INPUT_BTN_1 for a two-finger tap. no-tap, no-press-and-hold
+  and no-two-finger-tap turn those gestures off in the trackpad itself, for a
+  device whose clicks come from real buttons.
 
   The trackpad may be absent at boot and may appear or disappear at any time.
   The driver probes for it every second while it is absent, configures it when
@@ -48,6 +50,24 @@ properties:
     description: |
       Swaps the X and Y axes on the trackpad (SWITCH_XY_AXIS in XY Config 0),
       so that X runs along the Tx electrodes and Y along the Rx electrodes.
+
+  no-tap:
+    type: boolean
+    description: |
+      Turns the trackpad's single tap gesture off, so a tap never clicks
+      INPUT_BTN_0.
+
+  no-press-and-hold:
+    type: boolean
+    description: |
+      Turns the trackpad's press-and-hold gesture off, so a resting finger
+      never starts a drag on INPUT_BTN_0; it moves the pointer instead.
+
+  no-two-finger-tap:
+    type: boolean
+    description: |
+      Turns the trackpad's two-finger tap gesture off, so it never clicks
+      INPUT_BTN_1. Two-finger scrolling stays on.
 
   scroll-divisor:
     type: int

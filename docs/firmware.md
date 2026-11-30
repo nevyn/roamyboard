@@ -210,7 +210,7 @@ The driver logs with its own level, `CONFIG_ROAMYBOARD_INPUT_IQS5XX_LOG_LEVEL`: 
 
 ### Events
 
-The trackpad recognises the gestures itself, and the driver turns them into Zephyr input events:
+The trackpad recognises the gestures itself, and the driver turns them into Zephyr input events. The devicetree properties `no-tap`, `no-press-and-hold` and `no-two-finger-tap` turn a gesture off in the trackpad itself; the right half sets all three, since the pointing module's buttons click and drag, and the pad's own gestures fired when a finger only meant to move the pointer:
 
 | Touch | Input event |
 | --- | --- |

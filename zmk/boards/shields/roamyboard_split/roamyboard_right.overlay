@@ -28,6 +28,10 @@
         // The pointing module holds the pad turned by 180 degrees on this half.
         flip-x;
         flip-y;
+        // The pointing module's buttons click; the pad's own clicks and drags misfire.
+        no-tap;
+        no-press-and-hold;
+        no-two-finger-tap;
     };
 };
 
