@@ -1,6 +1,6 @@
 # roamyboard, aka Pants Keyboard
 
-A keyboard you wear on your legs, so you can type while you walk. Each half is a row of 3D-printed modules on a strap: key modules that click together at an angle, so the half curves around a thigh, an MCU module with a nice!nano, a battery and a display, and a terminator module at the far end. It runs ZMK over Bluetooth, and the right half's display has a built-in PDA.
+A keyboard you wear on your legs, so you can type while you walk. Each half is a row of 3D-printed modules on a strap: key modules that click together at an angle, so the half curves around a thigh, an MCU module with a nice!nano, a battery and a display, and a terminator module at the far end. The right half can also take a pointing module: a trackpad and two mouse buttons beside its MCU module. It runs ZMK over Bluetooth, and the right half's display has a built-in PDA.
 
 **Photos, the build and more: [roamyboard.nevyn.dev](https://roamyboard.nevyn.dev).** There you'll find the [assembly guide](https://roamyboard.nevyn.dev/assembly/), the [layout](https://roamyboard.nevyn.dev/layout/), the [PDA manual](https://roamyboard.nevyn.dev/pda/), and a page to [order one](https://roamyboard.nevyn.dev/order/).
 
