@@ -17,7 +17,7 @@
     halves: 2, cols: C.COLUMNS.default, rows: C.ROWS.built, curve: curveDefault,
     material: C.DEFAULTS.material, caseColour: C.DEFAULTS.caseColour, accent: null,
     switch: C.DEFAULTS.switch, brush: C.DEFAULTS.capColour, profile: "flat", build: "kit",
-    keycaps: "splitkb", chars: false,
+    keycaps: "splitkb", chars: false, pointing: false,
     caps: {},   // "side:col:row" -> { colour, profile }; absent means the default colour, flat
   };
   const DEFAULTS = { ...state };
@@ -25,9 +25,11 @@
   const capKey = (side, col, row) => `${side}:${col}:${row}`;
   const capAt = (side, col, row) => state.caps[capKey(side, col, row)] || { colour: BASE_CAP, profile: "flat" };
   const keyCount = () => state.halves * state.cols * state.rows;
+  // The pointing module goes on the right half only: the trackpad's driver runs on the split's right half.
+  const pointing = () => state.pointing && state.halves === 2;
   const layoutName = () => state.halves === 2 ? "split" : "unibody";
   const maxCols = () => C.COLUMNS.max[layoutName()];
-  const counts = () => ({ key: state.cols * state.halves, mcu: state.halves, term: state.halves, build: 1 });
+  const counts = () => ({ key: state.cols * state.halves, mcu: state.halves, term: state.halves, point: pointing() ? 1 : 0, build: 1 });
   const palette = () => C.FILAMENTS[state.material];
   const hexOf = (list, name) => (list.find(e => e[0] === name) || [])[1] || "#888888";
   const caseHex = () => hexOf(palette(), state.caseColour);
@@ -128,6 +130,7 @@
     state.build = one("build", ["kit", "assembled"], "kit");
     state.keycaps = one("keycaps", ["splitkb", "none"], "splitkb");
     state.chars = q.get("chars") === "1";
+    state.pointing = q.get("pointing") === "1";
     state.caps = (q.get("caps") && decodeCaps(q.get("caps"))) || {};
   }
   function writeUrl() {
@@ -144,6 +147,7 @@
     put("build", state.build, "kit");
     put("keycaps", state.keycaps, "splitkb");
     if (state.chars) q.set("chars", "1");
+    if (pointing()) q.set("pointing", "1");
     const caps = encodeCaps();
     if (Object.keys(state.caps).length) q.set("caps", caps);
     history.replaceState(null, "", q.toString() ? `?${q}` : location.pathname);
@@ -161,7 +165,7 @@
   function bill() {
     const c = counts(), lines = [];
     const qtyOf = per => (per.key || 0) * c.key + (per.keyRow || 0) * c.key * state.rows +
-      (per.mcu || 0) * c.mcu + (per.term || 0) * c.term + (per.build || 0);
+      (per.mcu || 0) * c.mcu + (per.term || 0) * c.term + (per.point || 0) * c.point + (per.build || 0);
 
     let grams = 0;
     for (const row of PARTS) {
@@ -175,11 +179,13 @@
     }
 
     const sw = C.SWITCHES.find(s => s.name === state.switch);
-    const swPacks = Math.ceil(keyCount() / sw.pack);
+    const switches = keyCount() + 2 * c.point;
+    const swPacks = Math.ceil(switches / sw.pack);
     lines.push({
       what: `${sw.name} switches`, eur: swPacks * sell(sw.price), vendor: "splitkb",
       url: `https://splitkb.com/products/${sw.handle}`,
-      detail: `${keyCount()} keys → ${swPacks} × pack of ${sw.pack}` + (swPacks * sw.pack > keyCount() ? ` (${swPacks * sw.pack - keyCount()} spare)` : ""),
+      detail: `${keyCount()} keys` + (c.point ? ` and 2 mouse buttons` : "") + ` → ${swPacks} × pack of ${sw.pack}` +
+        (swPacks * sw.pack > switches ? ` (${swPacks * sw.pack - switches} spare)` : ""),
     });
 
     if (state.keycaps === "splitkb") for (const { colour, profile, n } of capTally()) {
@@ -204,7 +210,7 @@
 
     if (state.build === "assembled") {
       const h = C.ASSEMBLY.hours;
-      out.hours = state.halves * (h.key * state.cols + h.mcu + h.term);
+      out.hours = state.halves * (h.key * state.cols + h.mcu + h.term) + h.point * c.point;
       out.assembly = toEur(out.hours * C.ASSEMBLY.rate, C.ASSEMBLY.currency);
     }
     out.total = out.partsTotal + out.assembly;
@@ -221,6 +227,7 @@
           const k = `${colour}|${profile}`;
           seen.set(k, (seen.get(k) || 0) + 1);
         }
+    if (pointing()) seen.set(`${BASE_CAP}|flat`, (seen.get(`${BASE_CAP}|flat`) || 0) + 2);   // the mouse buttons' caps
     return [...seen].map(([k, n]) => ({ colour: k.split("|")[0], profile: k.split("|")[1], n }))
       .sort((a, b) => b.n - a.n);
   }
@@ -273,6 +280,7 @@
     });
     $$("[data-pick=keycaps] button").forEach(b => b.onclick = () => { state.keycaps = b.dataset.v; commit(); });
     $("[data-pick=chars]").onchange = e => { state.chars = e.target.checked; commit(); };
+    $("[data-pick=pointing]").onchange = e => { state.pointing = e.target.checked; commit(); };
     $$("[data-pick=build] button").forEach(b => b.onclick = () => { state.build = b.dataset.v; commit(); });
     $$("[data-pick=profile] button").forEach(b => b.onclick = () => { state.profile = b.dataset.v; commit(); });
     $("[data-pick=accent-on]").onchange = e => {
@@ -306,6 +314,12 @@
       mcu.append(el("div", "screen"));
       const terminator = el("div", "terminator", { title: "Terminator module" });
       half.append(rotated ? mcu : terminator);
+      if (rotated && pointing()) {
+        const point = el("div", "pointing", { title: "Pointing module: trackpad and two mouse buttons" });
+        point.append(el("div", "pad"), el("div", "buttons"));
+        point.lastChild.append(el("div", "mouse-button"), el("div", "mouse-button"));
+        half.append(point);
+      }
       for (let c = 0; c < state.cols; c++) {
         const mod = el("div", "key-module");
         for (let r = 0; r < state.rows; r++) {
@@ -359,6 +373,7 @@
     const R = arcRadius(state.curve);
     const mods = [{ w: WIDTH.term, t: THICK.term, kind: "term" },
       ...Array.from({ length: state.cols }, (_, col) => ({ w: WIDTH.key, t: THICK.key, kind: "key", col })),
+      ...(pointing() ? [{ w: 2 * WIDTH.key, t: THICK.key, kind: "point" }] : []),
       { w: WIDTH.mcu, t: THICK.mcu, kind: "mcu" }];
     const span = mods.reduce((a, m) => a + m.w, 0);
 
@@ -383,7 +398,7 @@
     const body = parts.map(p => {
       const x = cx + p.x * k, y = cy + p.y * k, deg = p.angle * 180 / Math.PI;
       const w = p.w * k, t = p.t * k;
-      const fill = p.kind === "key" ? caseHex() : accentHex();
+      const fill = p.kind === "key" || p.kind === "point" ? caseHex() : accentHex();
       const cap = p.kind === "key"
         ? `<rect x="${-w / 2 + w * .1}" y="${-t - 3.2}" width="${w * .8}" height="3.2" rx="1" fill="${capHex(columnCapColour(p.col))}"/>`
         : "";
@@ -479,13 +494,20 @@
       ? "No caps in the box. The switches take any Choc-spacing cap, so order your own."
       : "MBK low-profile blanks, in packs. Pick a colour below and paint it onto the keys.";
 
-    $("[data-board-tag]").textContent = `${state.cols * state.halves} modules, ${keyCount()} keys`;
-    // Key size on a narrow screen follows one half's width: key modules, their gaps, terminator and MCU.
-    document.documentElement.style.setProperty("--half-units", (state.cols * 1.28 + 2.31).toFixed(2));
+    $("[data-board-tag]").textContent = `${state.cols * state.halves} modules, ${keyCount()} keys` + (pointing() ? ", a trackpad" : "");
+    // Key size on a narrow screen follows one half's width: key modules, their gaps, terminator, MCU and pointing module.
+    document.documentElement.style.setProperty("--half-units", (state.cols * 1.28 + 2.31 + (pointing() ? 2.4 : 0)).toFixed(2));
+    const pointBox = $("[data-pick=pointing]");
+    pointBox.checked = pointing();
+    pointBox.disabled = state.halves !== 2;
+    $("[data-note=pointing]").textContent = state.halves === 2
+      ? "A trackpad and two mouse buttons beside the right MCU module, under the index finger and the thumb. The keys keep their places."
+      : "A split keyboard only: the trackpad goes on the right half.";
     document.documentElement.style.setProperty("--board-units", (state.halves * (state.rows * 1.1 + 0.2) + 0.5).toFixed(2));
     document.documentElement.style.setProperty("--case", caseHex());
     document.documentElement.style.setProperty("--accent-case", accentHex());
     const bare = state.keycaps === "none";
+    document.documentElement.style.setProperty("--base-cap", bare ? "transparent" : capHex(BASE_CAP));
     $$("[data-board] .key").forEach(k => {
       const [s, c, r] = k.dataset.k.split(":").map(Number);
       const cap = capAt(s, c, r);
@@ -616,12 +638,12 @@
 
   // ---- go
 
-  let built = { halves: null, cols: null, rows: null };
+  let built = { halves: null, cols: null, rows: null, pointing: null };
   function commit() {
     writeUrl();
-    if (built.halves !== state.halves || built.cols !== state.cols || built.rows !== state.rows) {
+    if (built.halves !== state.halves || built.cols !== state.cols || built.rows !== state.rows || built.pointing !== pointing()) {
       buildBoard();
-      built = { halves: state.halves, cols: state.cols, rows: state.rows };
+      built = { halves: state.halves, cols: state.cols, rows: state.rows, pointing: pointing() };
     }
     render();
   }
@@ -630,7 +652,7 @@
   loadKeymap(layoutName());
   buildPickers();
   buildBoard();
-  built = { halves: state.halves, cols: state.cols, rows: state.rows };
+  built = { halves: state.halves, cols: state.cols, rows: state.rows, pointing: pointing() };
   render();
   setUpOrderForm();
 })();

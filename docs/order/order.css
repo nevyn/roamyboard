@@ -74,6 +74,15 @@
 .terminator { width: calc(var(--k) * .45); background: var(--accent-case); }
 .key-module { display: flex; flex-direction: column; gap: calc(var(--k) * .1); padding: calc(var(--k) * .1); background: var(--case); }
 .mcu { width: calc(var(--k) * 1.7); background: var(--accent-case); display: flex; justify-content: center; padding-top: calc(var(--k) * .4); }
+.pointing {
+  width: calc(var(--k) * 2.3); border-radius: calc(var(--k) * .18); border: 1px solid var(--line); background: var(--case);
+  display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--k) * .12);
+}
+.pointing .pad { flex: 1; border-radius: calc(var(--k) * .14); background: color-mix(in srgb, var(--case) 80%, #000);
+  border-bottom: 2px solid color-mix(in srgb, #000 30%, var(--case)); margin-bottom: calc(var(--k) * .12); }
+.pointing .buttons { display: flex; gap: calc(var(--k) * .1); }
+.pointing .mouse-button { flex: 1; height: var(--k); border-radius: calc(var(--k) * .16); background: var(--base-cap);
+  border: 1px solid color-mix(in srgb, #000 22%, transparent); border-bottom-width: 3px; }
 .screen {
   width: calc(var(--k) * 1.05); height: calc(var(--k) * 2.1); border-radius: 4px; background: #1d1a24;
   box-shadow: inset 0 0 0 3px #3a3544;

@@ -110,7 +110,7 @@
 
   // Nevyn's own pace, soldering included. Hours per module; the terminator is mostly a print with two
   // headers and a wire.
-  const ASSEMBLY = { rate: 1000, currency: "SEK", hours: { key: 0.25, mcu: 2, term: 0.5 } };
+  const ASSEMBLY = { rate: 1000, currency: "SEK", hours: { key: 0.25, mcu: 2, term: 0.5, point: 1 } };
   // Added to every part's vendor price on the bill, for the design work and for gathering the parts. 0.25 is 25 %.
   const MARGIN = 0.25;
 

@@ -32,8 +32,10 @@
       `<i class="k" title="key module"></i>`.repeat(plan.keys) + `<i class="m" title="MCU module"></i></span>`).join("");
     $("[data-summary]").textContent = `${halves() === 2 ? "Two halves" : "One half"}: ${c.key} key modules (${c.key * 5} keys), ` +
       `${c.mcu} MCU module${c.mcu > 1 ? "s" : ""} and ${c.term} terminator module${c.term > 1 ? "s" : ""}.`;
-    $("[data-bom]").innerHTML = PARTS.map(({ name, source, per, note, link, group }) => {
-      if (group) return `<tr class="group"><td colspan="4">${group}</td></tr>`;
+    $("[data-bom]").innerHTML = PARTS.map(({ name, source, per, note, link, group, optional }) => {
+      // The pointing module is an add-on with its own parts step (#point-parts); its rows stay out of this list.
+      if (group) return optional ? "" : `<tr class="group"><td colspan="4">${group}</td></tr>`;
+      if (Object.keys(per).every(k => k === "point")) return "";
       const qty = per.text ?? (per.key || 0) * c.key + (per.keyRow || 0) * c.key * ROWS.built +
         (per.mcu || 0) * c.mcu + (per.term || 0) * c.term + (per.build || 0);
       const got = have[name];

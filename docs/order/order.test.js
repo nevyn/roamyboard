@@ -140,6 +140,31 @@ test("a build's quantities and bill come out sane", () => {
   assert.ok(FILAMENT.amount > 0 && RATES[FILAMENT.currency]);
 });
 
+test("a pointing module adds its trackpad, board, sockets, buttons, print and hour", () => {
+  const with_ = { key: 14, mcu: 2, term: 2, point: 1, build: 1 }, without = { ...with_, point: 0 };
+  const qty = (per, c) => (per.key || 0) * c.key + (per.keyRow || 0) * c.key * 5 + (per.mcu || 0) * c.mcu +
+    (per.term || 0) * c.term + (per.point || 0) * c.point + (per.build || 0);
+  const extra = name => {
+    const row = PARTS.find(r => r.name === name);
+    assert.ok(row, `no part named ${name}`);
+    return qty(row.per, with_) - qty(row.per, without);
+  };
+  assert.strictEqual(extra("Azoteq TPS48-P203-S trackpad"), 1);
+  assert.strictEqual(extra("Key module PCB, fab revision v5"), 1, "K's board");
+  assert.strictEqual(extra("74HC165D, SOIC-16 (U1)"), 1);
+  assert.strictEqual(extra("Socket, hanxia HX PM2.54-1x3P WT"), 3, "the loose sockets");
+  assert.strictEqual(extra("Header, hanxia HX PZ2.54-1x3P WT"), 3);
+  assert.strictEqual(extra("Kailh Choc v1 switch, any"), 2, "the two mouse buttons");
+  assert.strictEqual(extra("M2 × 5 mm self-tapping screw"), 6);
+  const print = PARTS.find(r => r.name === "Pointing module shell and floor");
+  assert.ok(print.grams > 20 && print.grams < 60, `${print.grams} g for the pointing module looks wrong`);
+  assert.strictEqual(C.ASSEMBLY.hours.point, 1);
+  const pointingOnly = PARTS.filter(r => !r.group && r.per && Object.keys(r.per).every(k => k === "point"));
+  const groupStart = PARTS.findIndex(r => r.group === "Pointing module");
+  assert.ok(PARTS[groupStart].optional, "the assembly guide's parts list skips an optional group");
+  assert.ok(pointingOnly.length >= 2, "the trackpad and the print are the pointing module's own rows");
+});
+
 test("the bound columns in keys.js are the columns the keymaps bind", () => {
   assert.deepStrictEqual(K.BOUND.split.left, boundRange(keymaps.split, "left"));
   assert.deepStrictEqual(K.BOUND.split.right, boundRange(keymaps.split, "right"));
