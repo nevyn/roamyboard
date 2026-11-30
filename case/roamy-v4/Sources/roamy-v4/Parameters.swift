@@ -14,7 +14,7 @@ enum Revision {
     static let keeper = 1
     static let mcuTunnelFloor = 1  // MCU floor r3 with strap tunnels
     static let mcuFloor = 3     // r2: clamp pads and rear stops on the socket bodies; r3: lead-in on the socket stops, tabs at the board-side legs
-    static let pointShell = 1
+    static let pointShell = 2   // r2: groove across the plateau at the pad's SW1-end edge
     static let pointFloor = 1
     static let coupon = 3       // r1: 13.7–14.2; r2: from 13.5; r3: larger text
     static func label(_ n: Int) -> String { "r\(n)" }
@@ -197,6 +197,10 @@ enum P {
     static let padRibYs = [40.0, 52.0, 80.5]  // module y of the floor's ribs under the pad, clear of the socket cradles
     static let padRibXs = (4.0, 15.0)         // V frame: clear of the cradles' mouths and the seam's wire channel
     static let keycapWell = 18.5              // around each SW5 switch, through the plateau; Choc keycaps are 17.5 x 16.5
+    static let padGrooveWidth = 1.6           // V-groove across the plateau, so a finger feels where the pad ends toward SW1
+    static let padGrooveDepth = 0.8           // 45 degree sides, which print plateau-down without support
+    static let padGrooveGap = 1.5             // from the pad's pocket to the groove's near edge; the skin over the pad stays whole
+    static let padGrooveEndClearance = 1.0    // short of each side face, so the joint faces stay whole
     static let cheekLength = 4.5              // socket cradle cheeks, from the socket wall; short of the switch's legs
 
     static var pocketWidth: Double { boardWidth + 2 * boardClearance }

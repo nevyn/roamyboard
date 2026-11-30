@@ -74,6 +74,16 @@ enum Pointing {
             .filter { $0.1 < padY0 - P.padClearance || $0.0 > padY1 + P.padClearance }
     }
 
+    /// A V-groove across the plateau just past the pad's SW1-end edge, the one edge that no wall or keycap well marks.
+    static var padEdgeGroove: any Geometry3D {
+        let w = P.padGrooveWidth, d = P.padGrooveDepth
+        let y = padY0 - P.padClearance - P.padGrooveGap - w / 2
+        let xs = [Joint.headerFace, socketFace].map { (corner($0, plateau) - Joint.centre) ⋅ along }
+        return acrossColumn([Vector2D(y - w / 2, 0.01), Vector2D(y + w / 2, 0.01), Vector2D(y, -d)],
+                            from: xs.min()! + P.padGrooveEndClearance, to: xs.max()! - P.padGrooveEndClearance)
+            .transformed(frame(level: plateau))
+    }
+
     /// The pad's pocket under the skin, open toward the floor so the pad goes into the upturned shell.
     static var padPocket: any Geometry3D {
         let c = P.padClearance, depth = padTop - Joint.bottom + 10
@@ -126,7 +136,10 @@ struct PointingShell: Geometry3D {
                 Pointing.headerJoint.added
                 Pointing.socketJoint.added.transformed(Pointing.v)
             }
-            .subtracting { Pointing.padPocket }
+            .subtracting {
+                Pointing.padPocket
+                Pointing.padEdgeGroove
+            }
     }
 }
 

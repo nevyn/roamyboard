@@ -247,6 +247,18 @@ pu = np.array([float(v) for v in (CHECK / "pointing-up.txt").read_text().split()
 pup, palong = np.array([pu[0], 0, pu[1]]), np.array([pu[1], 0, -pu[0]])
 worst = max(overlap(P["pointing-shell"], P["pointing-pad"], -pup * d) for d in np.arange(0, 16, 0.25))
 expect(worst < 1e-3, f"pointing module: the pad drops into the upturned shell (largest overlap {worst:.4f} mm³)")
+pad_mesh = trimesh.load(CHECK / "pointing-pad.stl")
+skin, pad_clearance, gw, gd, gg = (float(re.search(rf"static let {n} = ([\d.]+)", PARAMS).group(1))
+                                   for n in ("padSkin", "padClearance", "padGrooveWidth", "padGrooveDepth", "padGrooveGap"))
+pad_c = pad_mesh.bounds.mean(axis=0)
+plateau_point = pad_c + pup * ((pad_mesh.vertices @ pup).max() - pad_c @ pup + skin)
+at = lambda y, depth: plateau_point + np.array([0, y - plateau_point[1], 0]) - pup * depth
+groove_y = pad_mesh.bounds[0][1] - pad_clearance - gg - gw / 2
+in_groove, past_groove, over_pad = solid_at(P["pointing-shell"], [at(groove_y, gd / 2), at(groove_y - gw, gd / 2),
+                                                                   at(pad_mesh.bounds[0][1] + 5, skin / 2)])
+expect(not in_groove and past_groove and over_pad,
+       f"pointing module: groove {gw} wide, {gd} deep across the plateau at y {groove_y:.1f}, {gg} past the pad's pocket; "
+       f"skin over the pad whole (groove empty {not in_groove}, plateau past it {past_groove}, skin {over_pad})")
 for part, move, what in [("pointing-shell", pup * 0.05, "against the skin"), ("pointing-floor", -pup * 0.05, "down by the ribs"),
                          ("pointing-shell", palong * 0.4, "across (+)"), ("pointing-shell", -palong * 0.4, "across (-)"),
                          ("pointing-shell", (0, 0.4, 0), "along +y"), ("pointing-shell", (0, -0.4, 0), "along -y")]:
